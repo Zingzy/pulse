@@ -1,0 +1,10 @@
+/// Freestanding zero-import WASM32 SIMD128 Cauchy GF(2^8) MDS FEC module for Pulse v8.
+Package {
+    name: "pulse.fec.wasm"
+    src: "."
+    caps: []
+    deps: []
+    ffi: Ffi {
+        symbols: ["pulse_*"]
+    }
+}

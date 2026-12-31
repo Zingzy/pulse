@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-sdk:
+    name: Web SDK & sync check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run canonical Web SDK tests
+        run: node web/test-sdk.mjs
+      - name: Verify Linux & macOS webui match canonical web/
+        run: make check-sdk-sync
+
+  linux:
+    name: Linux X11 + libx264 host
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache-dependency-path: server/linux/go.sum
+      - name: Install Linux X11, libx264, Opus, and Xvfb dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx264-dev \
+            libopus0 \
+            libx11-dev \
+            libxext-dev \
+            libxdamage-dev \
+            libxfixes-dev \
+            libxrandr-dev \
+            libxtst-dev \
+            xsel \
+            xvfb \
+            pkg-config
+      - name: Compile and run v8_engine.c C11 -Werror selftest
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -DV8_NO_X11 -DV8_SELFTEST_MAIN \
+            server/linux/v8_engine.c -Iserver/linux -lx264 -lm -o /tmp/v8_selftest
+          /tmp/v8_selftest
+      - name: Build Linux binary
+        run: make build-linux
+      - name: Run doctor smoke check
+        run: xvfb-run -a bash -c './bin/pulse doctor --display "$DISPLAY" --wt-listen ""'
+      - name: Vet and race-test server/linux-gpu
+        working-directory: server/linux-gpu
+        run: |
+          go vet ./...
+          go test -race ./...
+      - name: Vet and race-test server/linux
+        working-directory: server/linux
+        run: |
+          go vet ./...
+          xvfb-run -a go test -race ./...
+
+  macos:
+    name: macOS Apple Silicon host
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache-dependency-path: server/macos/go.sum
+      - name: Build macOS binary
+        run: make build-macos
+      - name: Run doctor smoke check
+        run: ./bin/pulse doctor --wt-port 0
+      - name: Vet and race-test server/macos
+        working-directory: server/macos
+        run: |
+          go vet ./...
+          go test -race ./...
+
+  docker:
+    name: Docker sandbox build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build headless Linux sandbox image
+        run: docker build -t pulse-sandbox:ci .

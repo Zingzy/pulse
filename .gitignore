@@ -1,0 +1,29 @@
+# Build outputs
+bin/
+dist/
+*.exe
+*.out
+*.test
+*.prof
+coverage.txt
+
+# OS & editor junk
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Node / JS
+node_modules/
+npm-debug.log*
+.pnpm-store/
+
+# Local certs, secrets & temp artifacts
+*.pem
+*.key
+.env
+.env.*
+tmp/
+test-output/

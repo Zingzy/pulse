@@ -1,0 +1,78 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    name: Build Linux amd64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache-dependency-path: server/linux/go.sum
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx264-dev libx11-dev libxext-dev libxdamage-dev \
+            libxfixes-dev libxrandr-dev libxtst-dev pkg-config
+      - name: Build pulse-linux-amd64
+        run: |
+          make build-linux
+          mkdir -p dist
+          cp bin/pulse dist/pulse-linux-amd64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pulse-linux-amd64
+          path: dist/pulse-linux-amd64
+
+  build-macos:
+    name: Build macOS arm64
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache-dependency-path: server/macos/go.sum
+      - name: Build pulse-darwin-arm64
+        run: |
+          make build-macos
+          mkdir -p dist
+          cp bin/pulse dist/pulse-darwin-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pulse-darwin-arm64
+          path: dist/pulse-darwin-arm64
+
+  publish:
+    name: Publish GitHub Release
+    needs: [build-linux, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Generate SHA256SUMS
+        working-directory: dist
+        run: |
+          chmod +x pulse-linux-amd64 pulse-darwin-arm64
+          sha256sum pulse-linux-amd64 pulse-darwin-arm64 > SHA256SUMS.txt
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            dist/pulse-linux-amd64 \
+            dist/pulse-darwin-arm64 \
+            dist/SHA256SUMS.txt \
+            --generate-notes

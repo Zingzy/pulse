@@ -1,0 +1,38 @@
+{
+  "name": "@zingzy/pulse-client",
+  "version": "0.1.0",
+  "description": "Zero-dependency browser client SDK and <pulse-viewer> Web Component for Pulse 4:4:4 remote desktop streams",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./pulse-video-client.js",
+    "./viewer": "./pulse-viewer.js",
+    "./worker": "./pulse-video-worker.js",
+    "./audio-worklet": "./pulse-audio-worklet.js"
+  },
+  "files": [
+    "pulse-video-client.js",
+    "pulse-viewer.js",
+    "pulse-video-worker.js",
+    "pulse-audio-worklet.js",
+    "index.html"
+  ],
+  "scripts": {
+    "test": "node test-sdk.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Zingzy/pulse.git",
+    "directory": "web"
+  },
+  "keywords": [
+    "remote-desktop",
+    "webcodecs",
+    "webtransport",
+    "quic",
+    "fec",
+    "h264",
+    "hevc",
+    "444"
+  ]
+}
